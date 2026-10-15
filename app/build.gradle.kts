@@ -45,4 +45,11 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.5.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-database")
+    // Retrofit
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    // CardView
+    implementation("androidx.cardview:cardview:1.0.0")
+    // RecyclerView
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
 }
