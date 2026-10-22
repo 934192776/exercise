@@ -16,7 +16,7 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends AppCompatActivity {
+public class FirebaseActivity extends AppCompatActivity {
     private EditText etTitle, etAuthor, etPrice, etSearch;
     private Button btnAdd, btnUpdate, btnDelete, btnSearch;
     private RecyclerView rvBooks;
@@ -30,7 +30,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        setContentView(R.layout.activity_firebase);
 
         // 绑定所有控件
         etTitle = findViewById(R.id.etTitle);
