@@ -1,8 +1,6 @@
 package com.example.exercise;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
@@ -19,116 +17,150 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FirebaseActivity extends AppCompatActivity {
+    private EditText etTitle, etAuthor, etPrice, etSearch;
+    private Button btnAdd, btnUpdate, btnDelete, btnSearch;
+    private RecyclerView rvBooks;
 
-    EditText etSearch, etTitle, etAuthor, etYear, etGenre;
-    Button btnAdd, btnSearch;
-    RecyclerView recyclerView;
-    FirebaseBookAdapter adapter;
-    List<BookEntity> bookList = new ArrayList<>();
-    List<BookEntity> filteredList = new ArrayList<>();
-    DatabaseReference ref;
+    private List<Book> bookList;
+    private BookAdapter bookAdapter;
+    private String selectedBookId = null;
+
+    private DatabaseReference dbRef;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_firebase);
 
-        etSearch = findViewById(R.id.etSearch);
+        // 绑定所有控件
         etTitle = findViewById(R.id.etTitle);
         etAuthor = findViewById(R.id.etAuthor);
-        etYear = findViewById(R.id.etYear);
-        etGenre = findViewById(R.id.etGenre);
+        etPrice = findViewById(R.id.etPrice);
+        etSearch = findViewById(R.id.etSearch);
+
         btnAdd = findViewById(R.id.btnAdd);
+        btnUpdate = findViewById(R.id.btnUpdate);
+        btnDelete = findViewById(R.id.btnDelete);
         btnSearch = findViewById(R.id.btnSearch);
-        recyclerView = findViewById(R.id.recyclerViewFirebase);
 
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-
-        ref = FirebaseDatabase.getInstance().getReference("Books");
-
-        adapter = new FirebaseBookAdapter(filteredList, new FirebaseBookAdapter.OnItemClickListener() {
-            @Override
-            public void onUpdate(BookEntity book) {
-                showUpdateDialog(book);
-            }
-
-            @Override
-            public void onDelete(BookEntity book) {
-                ref.child(book.getId()).removeValue();
-                Toast.makeText(FirebaseActivity.this, "Deleted", Toast.LENGTH_SHORT).show();
-            }
+        rvBooks = findViewById(R.id.rvBooks);
+        bookList = new ArrayList<>();
+        bookAdapter = new BookAdapter(bookList, book -> {
+            // 点击列表条目，自动填充内容到输入框
+            selectedBookId = book.getId();
+            etTitle.setText(book.getTitle());
+            etAuthor.setText(book.getAuthor());
+            etPrice.setText(String.valueOf(book.getPrice()));
         });
-        recyclerView.setAdapter(adapter);
+        rvBooks.setAdapter(bookAdapter);
+        rvBooks.setLayoutManager(new LinearLayoutManager(this));
 
-        // 读取数据
-        ref.addValueEventListener(new ValueEventListener() {
+        // Firebase数据库引用，数据存在books节点下
+        dbRef = FirebaseDatabase.getInstance().getReference("books");
+        listenAllBooks();
+
+        // 添加书籍
+        btnAdd.setOnClickListener(v -> addBook());
+        // 修改书籍
+        btnUpdate.setOnClickListener(v -> updateBook());
+        // 删除书籍
+        btnDelete.setOnClickListener(v -> deleteBook());
+        // 搜索书籍
+        btnSearch.setOnClickListener(v -> searchBook(etSearch.getText().toString().trim()));
+    }
+
+    // 添加
+    private void addBook(){
+        String title = etTitle.getText().toString().trim();
+        String author = etAuthor.getText().toString().trim();
+        String priceStr = etPrice.getText().toString().trim();
+        if(title.isEmpty() || author.isEmpty() || priceStr.isEmpty()){
+            Toast.makeText(FirebaseActivity.this, "Fill all fields", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        double price = Double.parseDouble(priceStr);
+        String id = dbRef.push().getKey();
+        Book book = new Book(id, title, author, price);
+        dbRef.child(id).setValue(book)
+                .addOnSuccessListener(unused -> {
+                    clearInput();
+                    Toast.makeText(FirebaseActivity.this,"Add Success",Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(FirebaseActivity.this,"Add Failed: "+e.getMessage(),Toast.LENGTH_SHORT).show());
+    }
+
+    // 更新
+    private void updateBook(){
+        if(selectedBookId == null) return;
+        String title = etTitle.getText().toString().trim();
+        String author = etAuthor.getText().toString().trim();
+        String priceStr = etPrice.getText().toString().trim();
+        if(title.isEmpty() || author.isEmpty() || priceStr.isEmpty()) return;
+        double price = Double.parseDouble(priceStr);
+        Book updatedBook = new Book(selectedBookId, title, author, price);
+        dbRef.child(selectedBookId).setValue(updatedBook)
+                .addOnSuccessListener(unused -> {
+                    clearInput();
+                    selectedBookId = null;
+                    Toast.makeText(FirebaseActivity.this,"Update Success",Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    // 删除
+    private void deleteBook(){
+        if(selectedBookId == null) return;
+        dbRef.child(selectedBookId).removeValue()
+                .addOnSuccessListener(unused -> {
+                    clearInput();
+                    selectedBookId = null;
+                    Toast.makeText(FirebaseActivity.this,"Delete Success",Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    // 实时监听全部书籍，自动刷新列表
+    private void listenAllBooks(){
+        dbRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                bookList.clear();
-                for (DataSnapshot ds : snapshot.getChildren()) {
-                    BookEntity book = ds.getValue(BookEntity.class);
-                    if (book != null) {
-                        book.setId(ds.getKey());
-                        bookList.add(book);
+                List<Book> tempList = new ArrayList<>();
+                for(DataSnapshot child : snapshot.getChildren()){
+                    Book book = child.getValue(Book.class);
+                    if(book != null){
+                        tempList.add(book);
                     }
                 }
-                filteredList.clear();
-                filteredList.addAll(bookList);
-                adapter.notifyDataSetChanged();
+                bookAdapter.updateList(tempList);
             }
             @Override
             public void onCancelled(@NonNull DatabaseError error) {}
         });
-
-        // 添加
-        btnAdd.setOnClickListener(v -> {
-            String t = etTitle.getText().toString();
-            String a = etAuthor.getText().toString();
-            String y = etYear.getText().toString();
-            String g = etGenre.getText().toString();
-
-            if(TextUtils.isEmpty(t)) { Toast.makeText(this, "Title required", Toast.LENGTH_SHORT).show(); return; }
-
-            String id = ref.push().getKey();
-            BookEntity book = new BookEntity(t, a, y, g);
-            if(id != null){
-                ref.child(id).setValue(book);
-                Toast.makeText(this, "Added", Toast.LENGTH_SHORT).show();
-                etTitle.setText(""); etAuthor.setText(""); etYear.setText(""); etGenre.setText("");
-            }
-        });
-
-        // 搜索
-        btnSearch.setOnClickListener(v -> {
-            String keyword = etSearch.getText().toString().toLowerCase();
-            filteredList.clear();
-            for (BookEntity b : bookList) {
-                if (b.getTitle().toLowerCase().contains(keyword) || b.getAuthor().toLowerCase().contains(keyword)) {
-                    filteredList.add(b);
-                }
-            }
-            adapter.notifyDataSetChanged();
-        });
     }
 
-    private void showUpdateDialog(BookEntity book) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Update Book");
-        View view = getLayoutInflater().inflate(R.layout.dialog_update_book, null);
-        EditText uTitle = view.findViewById(R.id.upTitle);
-        EditText uAuthor = view.findViewById(R.id.upAuthor);
+    // 根据书名搜索
+    private void searchBook(String keyword){
+        dbRef.orderByChild("title")
+                .startAt(keyword)
+                .endAt(keyword + "\uf8ff")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        List<Book> resultList = new ArrayList<>();
+                        for(DataSnapshot child : snapshot.getChildren()){
+                            Book b = child.getValue(Book.class);
+                            if(b != null) resultList.add(b);
+                        }
+                        bookAdapter.updateList(resultList);
+                    }
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {}
+                });
+    }
 
-        uTitle.setText(book.getTitle());
-        uAuthor.setText(book.getAuthor());
-        builder.setView(view);
-
-        builder.setPositiveButton("Update", (dialog, which) -> {
-            book.setTitle(uTitle.getText().toString());
-            book.setAuthor(uAuthor.getText().toString());
-            ref.child(book.getId()).setValue(book);
-            Toast.makeText(this, "Updated", Toast.LENGTH_SHORT).show();
-        });
-        builder.setNegativeButton("Cancel", null);
-        builder.show();
+    // 清空输入框
+    private void clearInput(){
+        etTitle.setText("");
+        etAuthor.setText("");
+        etPrice.setText("");
     }
 }
