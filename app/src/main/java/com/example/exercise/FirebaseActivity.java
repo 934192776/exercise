@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FirebaseActivity extends AppCompatActivity {
-    private EditText etTitle, etAuthor, etPrice, etSearch;
+    private EditText etTitle, etAuthor, etPrice, etGenre, etSearch;
     private Button btnAdd, btnUpdate, btnDelete, btnSearch;
     private RecyclerView rvBooks;
 
@@ -36,6 +36,7 @@ public class FirebaseActivity extends AppCompatActivity {
         etTitle = findViewById(R.id.etTitle);
         etAuthor = findViewById(R.id.etAuthor);
         etPrice = findViewById(R.id.etPrice);
+        etGenre = findViewById(R.id.etGenre);
         etSearch = findViewById(R.id.etSearch);
 
         btnAdd = findViewById(R.id.btnAdd);
@@ -45,42 +46,39 @@ public class FirebaseActivity extends AppCompatActivity {
 
         rvBooks = findViewById(R.id.rvBooks);
         bookList = new ArrayList<>();
+
         bookAdapter = new BookAdapter(bookList, book -> {
-            // 点击列表条目，自动填充内容到输入框
             selectedBookId = book.getId();
             etTitle.setText(book.getTitle());
             etAuthor.setText(book.getAuthor());
             etPrice.setText(String.valueOf(book.getPrice()));
+            etGenre.setText(book.getGenre());
         });
         rvBooks.setAdapter(bookAdapter);
         rvBooks.setLayoutManager(new LinearLayoutManager(this));
 
-        // Firebase数据库引用，数据存在books节点下
         dbRef = FirebaseDatabase.getInstance().getReference("books");
         listenAllBooks();
 
-        // 添加书籍
         btnAdd.setOnClickListener(v -> addBook());
-        // 修改书籍
         btnUpdate.setOnClickListener(v -> updateBook());
-        // 删除书籍
         btnDelete.setOnClickListener(v -> deleteBook());
-        // 搜索书籍
         btnSearch.setOnClickListener(v -> searchBook(etSearch.getText().toString().trim()));
     }
 
-    // 添加
     private void addBook(){
         String title = etTitle.getText().toString().trim();
         String author = etAuthor.getText().toString().trim();
         String priceStr = etPrice.getText().toString().trim();
-        if(title.isEmpty() || author.isEmpty() || priceStr.isEmpty()){
-            Toast.makeText(FirebaseActivity.this, "Fill all fields", Toast.LENGTH_SHORT).show();
+        String genre = etGenre.getText().toString().trim();
+
+        if(title.isEmpty() || author.isEmpty() || priceStr.isEmpty() || genre.isEmpty()){
+            Toast.makeText(FirebaseActivity.this, "Fill all 4 fields", Toast.LENGTH_SHORT).show();
             return;
         }
         double price = Double.parseDouble(priceStr);
         String id = dbRef.push().getKey();
-        Book book = new Book(id, title, author, price);
+        Book book = new Book(id, title, author, price, genre);
         dbRef.child(id).setValue(book)
                 .addOnSuccessListener(unused -> {
                     clearInput();
@@ -90,15 +88,16 @@ public class FirebaseActivity extends AppCompatActivity {
                         Toast.makeText(FirebaseActivity.this,"Add Failed: "+e.getMessage(),Toast.LENGTH_SHORT).show());
     }
 
-    // 更新
     private void updateBook(){
         if(selectedBookId == null) return;
         String title = etTitle.getText().toString().trim();
         String author = etAuthor.getText().toString().trim();
         String priceStr = etPrice.getText().toString().trim();
-        if(title.isEmpty() || author.isEmpty() || priceStr.isEmpty()) return;
+        String genre = etGenre.getText().toString().trim(); //
+
+        if(title.isEmpty() || author.isEmpty() || priceStr.isEmpty() || genre.isEmpty()) return;
         double price = Double.parseDouble(priceStr);
-        Book updatedBook = new Book(selectedBookId, title, author, price);
+        Book updatedBook = new Book(selectedBookId, title, author, price, genre);
         dbRef.child(selectedBookId).setValue(updatedBook)
                 .addOnSuccessListener(unused -> {
                     clearInput();
@@ -107,7 +106,6 @@ public class FirebaseActivity extends AppCompatActivity {
                 });
     }
 
-    // 删除
     private void deleteBook(){
         if(selectedBookId == null) return;
         dbRef.child(selectedBookId).removeValue()
@@ -118,7 +116,6 @@ public class FirebaseActivity extends AppCompatActivity {
                 });
     }
 
-    // 实时监听全部书籍，自动刷新列表
     private void listenAllBooks(){
         dbRef.addValueEventListener(new ValueEventListener() {
             @Override
@@ -137,7 +134,6 @@ public class FirebaseActivity extends AppCompatActivity {
         });
     }
 
-    // 根据书名搜索
     private void searchBook(String keyword){
         dbRef.orderByChild("title")
                 .startAt(keyword)
@@ -157,10 +153,10 @@ public class FirebaseActivity extends AppCompatActivity {
                 });
     }
 
-    // 清空输入框
     private void clearInput(){
         etTitle.setText("");
         etAuthor.setText("");
         etPrice.setText("");
+        etGenre.setText("");
     }
 }

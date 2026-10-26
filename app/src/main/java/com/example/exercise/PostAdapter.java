@@ -4,6 +4,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
@@ -29,6 +31,10 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         Post post = postList.get(position);
         holder.tvTitle.setText(post.getTitle());
         holder.tvBody.setText(post.getBody());
+
+        holder.itemView.setOnClickListener(v -> {
+            Toast.makeText(v.getContext(), "Clicked: " + post.getTitle(), Toast.LENGTH_SHORT).show();
+        });
     }
 
     @Override

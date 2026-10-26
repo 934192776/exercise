@@ -32,8 +32,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     public void onBindViewHolder(@NonNull BookViewHolder holder, int position) {
         Book book = bookList.get(position);
         holder.tvTitle.setText(book.getTitle());
-        holder.tvAuthor.setText(book.getAuthor());
-        holder.tvPrice.setText("Price: " + book.getPrice());
+        holder.tvAuthor.setText("Author: " + book.getAuthor());
+        holder.tvGenre.setText("Genre: " + book.getGenre());
+        holder.tvPrice.setText("Price: $" + book.getPrice());
 
         holder.itemView.setOnClickListener(v -> {
             if(listener != null){
@@ -54,11 +55,12 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     }
 
     public static class BookViewHolder extends RecyclerView.ViewHolder{
-        TextView tvTitle, tvAuthor, tvPrice;
+        TextView tvTitle, tvAuthor, tvGenre, tvPrice;
         public BookViewHolder(@NonNull View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvTitle);
             tvAuthor = itemView.findViewById(R.id.tvAuthor);
+            tvGenre = itemView.findViewById(R.id.tvGenre);
             tvPrice = itemView.findViewById(R.id.tvPrice);
         }
     }

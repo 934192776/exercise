@@ -24,6 +24,12 @@
         android:hint="Price"
         android:inputType="numberDecimal" />
 
+    <EditText
+        android:id="@+id/etGenre"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Genre (e.g. Fiction)" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

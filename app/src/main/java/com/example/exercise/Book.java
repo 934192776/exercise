@@ -5,14 +5,16 @@ public class Book {
         private String title;
         private String author;
         private double price;
+        private String genre;
 
         public Book(){}
 
-        public Book(String id, String title, String author, double price) {
+        public Book(String id, String title, String author, double price, String genre) {
             this.id = id;
             this.title = title;
             this.author = author;
             this.price = price;
+            this.genre = genre;
         }
 
         public String getId() {
@@ -42,4 +44,7 @@ public class Book {
         public void setPrice(double price) {
             this.price = price;
         }
+
+        public String getGenre() { return genre; }
+        public void setGenre(String genre) { this.genre = genre; }
     }
