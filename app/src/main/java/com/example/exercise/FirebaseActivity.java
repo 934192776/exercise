@@ -134,24 +134,36 @@ public class FirebaseActivity extends AppCompatActivity {
         });
     }
 
+
+    // 根据书名搜索 (优化版：本地模糊搜索，不区分大小写)
     private void searchBook(String keyword){
-        dbRef.orderByChild("title")
-                .startAt(keyword)
-                .endAt(keyword + "\uf8ff")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        List<Book> resultList = new ArrayList<>();
-                        for(DataSnapshot child : snapshot.getChildren()){
-                            Book b = child.getValue(Book.class);
-                            if(b != null) resultList.add(b);
-                        }
-                        bookAdapter.updateList(resultList);
+        // 如果搜索框是空的，重新加载所有数据
+        if (keyword.isEmpty()) {
+            listenAllBooks();
+            return;
+        }
+
+        dbRef.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                List<Book> resultList = new ArrayList<>();
+                for(DataSnapshot child : snapshot.getChildren()){
+                    Book b = child.getValue(Book.class);
+                    // 本地模糊搜索，不区分大小写
+                    if(b != null && b.getTitle().toLowerCase().contains(keyword.toLowerCase())){
+                        resultList.add(b);
                     }
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {}
-                });
+                }
+                bookAdapter.updateList(resultList);
+                if(resultList.isEmpty()){
+                    Toast.makeText(FirebaseActivity.this, "No books found", Toast.LENGTH_SHORT).show();
+                }
+            }
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        });
     }
+
 
     private void clearInput(){
         etTitle.setText("");
