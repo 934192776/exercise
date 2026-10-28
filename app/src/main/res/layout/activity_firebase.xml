@@ -69,7 +69,8 @@
             android:id="@+id/btnSearch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Search"/>
+            android:text="Search"
+            android:backgroundTint="#4CAF50" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
